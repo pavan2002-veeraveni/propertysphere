@@ -1,0 +1,162 @@
+{
+  "info": {
+    "name": "PropertySphere API v1",
+    "_postman_id": "9f0c11a2-7c2c-4e49-b1a1-propertysphere",
+    "description": "Complete Postman collection for PropertySphere Core REST API (/api/v1) and Python Analytics (/analytics/v1).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "analyticsUrl", "value": "http://localhost:8000/analytics/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "propertyId", "value": "" },
+    { "key": "unitId", "value": "" },
+    { "key": "listingId", "value": "" },
+    { "key": "leaseId", "value": "" },
+    { "key": "paymentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health & Docs",
+      "item": [
+        { "name": "Health Check", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "OpenAPI Spec JSON", "request": { "method": "GET", "url": "{{baseUrl}}/openapi.json" } }
+      ]
+    },
+    {
+      "name": "Auth & Users",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner@propertysphere.local\",\n  \"password\": \"PropertySphere@2026!\"\n}" }
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Update Profile (Me)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/me",
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+1-512-555-0188\"\n}" }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/refresh",
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }
+          }
+        },
+        {
+          "name": "List Users (Admin)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/users" }
+        }
+      ]
+    },
+    {
+      "name": "Properties, Units & Listings",
+      "item": [
+        { "name": "List Properties", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/properties" } },
+        {
+          "name": "Create Property",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/properties",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"South Congress Flats\",\n  \"propertyType\": \"APARTMENT\",\n  \"addressLine1\": \"1500 S Congress Ave\",\n  \"city\": \"Austin\",\n  \"state\": \"TX\",\n  \"postalCode\": \"78704\",\n  \"estimatedValue\": 1850000\n}" }
+          }
+        },
+        {
+          "name": "Create Unit",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/properties/{{propertyId}}/units",
+            "body": { "mode": "raw", "raw": "{\n  \"unitNumber\": \"C-101\",\n  \"bedrooms\": 2,\n  \"bathrooms\": 2,\n  \"areaSqft\": 1100,\n  \"baseRent\": 2400,\n  \"securityDepositAmount\": 2400\n}" }
+          }
+        },
+        { "name": "Search Published Listings", "request": { "method": "GET", "url": "{{baseUrl}}/listings?city=Austin&minPrice=1500&maxPrice=4500" } },
+        { "name": "Publish Listing", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/listings/{{listingId}}/publish" } }
+      ]
+    },
+    {
+      "name": "Inquiries, Visits & Applications",
+      "item": [
+        {
+          "name": "Create Inquiry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/inquiries",
+            "body": { "mode": "raw", "raw": "{\n  \"listingId\": \"{{listingId}}\",\n  \"subject\": \"Tour request\",\n  \"message\": \"Is parking included?\"\n}" }
+          }
+        },
+        {
+          "name": "Request Site Visit",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/visits",
+            "body": { "mode": "raw", "raw": "{\n  \"listingId\": \"{{listingId}}\",\n  \"scheduledAt\": \"2027-01-10T15:00:00Z\"\n}" }
+          }
+        },
+        {
+          "name": "Submit Application",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/applications",
+            "body": { "mode": "raw", "raw": "{\n  \"listingId\": \"44444444-4444-4444-8444-444444444401\",\n  \"desiredMoveIn\": \"2027-01-01\",\n  \"monthlyIncome\": 9000,\n  \"occupantsCount\": 1\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leases, Rent, Deposits & Payments",
+      "item": [
+        { "name": "Activate Lease", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/leases/{{leaseId}}/activate" } },
+        { "name": "List Rent Arrears", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/rent/arrears" } },
+        { "name": "Scan Overdue Schedules", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/rent/scan-overdue" } },
+        {
+          "name": "Create Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Idempotency-Key", "value": "pm-pay-001" }],
+            "url": "{{baseUrl}}/payments",
+            "body": { "mode": "raw", "raw": "{\n  \"leaseId\": \"{{leaseId}}\",\n  \"amount\": 2850,\n  \"autoConfirmSandbox\": true\n}" }
+          }
+        },
+        {
+          "name": "Refund Payment (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Idempotency-Key", "value": "pm-refund-001" }],
+            "url": "{{baseUrl}}/payments/{{paymentId}}/refund",
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 250,\n  \"reason\": \"Overpayment adjustment\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Maintenance, Documents & Analytics",
+      "item": [
+        { "name": "List Maintenance", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/maintenance" } },
+        { "name": "List Documents", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/documents" } },
+        { "name": "Dashboard Analytics", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/analytics/dashboard" } },
+        { "name": "FastAPI Valuation Indicators", "request": { "method": "GET", "url": "{{analyticsUrl}}/valuation" } },
+        { "name": "FastAPI Geospatial Search", "request": { "method": "GET", "url": "{{analyticsUrl}}/geospatial/search?lat=30.2672&lng=-97.7431&radius_km=25" } }
+      ]
+    }
+  ]
+}

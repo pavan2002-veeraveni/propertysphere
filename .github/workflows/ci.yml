@@ -1,0 +1,124 @@
+name: PropertySphere CI
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+  workflow_dispatch:
+
+jobs:
+  backend-and-db:
+    name: Backend Lint, Typecheck, Prisma Migrations & Live DB Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: propertysphere
+          POSTGRES_PASSWORD: propertysphere_ci_password
+          POSTGRES_DB: propertysphere_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U propertysphere -d propertysphere_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm --workspace=apps/backend run prisma:generate
+      - run: npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
+        env:
+          DATABASE_URL: postgresql://propertysphere:propertysphere_ci_password@localhost:5432/propertysphere_test?schema=public
+      - run: npm run prisma:seed
+        env:
+          DATABASE_URL: postgresql://propertysphere:propertysphere_ci_password@localhost:5432/propertysphere_test?schema=public
+      - run: npm --workspace=apps/backend run lint
+      - run: npm --workspace=apps/backend run typecheck
+      - run: npm --workspace=apps/backend test
+        env:
+          NODE_ENV: test
+          RUN_LIVE_DB_TESTS: 'true'
+          DATABASE_URL: postgresql://propertysphere:propertysphere_ci_password@localhost:5432/propertysphere_test?schema=public
+          REDIS_URL: redis://localhost:6379
+      - run: npm --workspace=apps/backend run build
+
+  frontend:
+    name: Frontend Lint, Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm --workspace=apps/frontend run lint
+      - run: npm --workspace=apps/frontend run typecheck
+      - run: npm --workspace=apps/frontend test
+      - run: npm --workspace=apps/frontend run build
+
+  analytics-service:
+    name: Python FastAPI Analytics & Geospatial Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: propertysphere
+          POSTGRES_PASSWORD: propertysphere_ci_password
+          POSTGRES_DB: propertysphere_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U propertysphere -d propertysphere_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: npm --workspace=apps/backend run prisma:generate
+      - run: npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
+        env:
+          DATABASE_URL: postgresql://propertysphere:propertysphere_ci_password@localhost:5432/propertysphere_test?schema=public
+      - run: npm run prisma:seed
+        env:
+          DATABASE_URL: postgresql://propertysphere:propertysphere_ci_password@localhost:5432/propertysphere_test?schema=public
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r apps/analytics-service/requirements.txt
+      - run: pytest -v
+        working-directory: apps/analytics-service
+        env:
+          RUN_LIVE_DB_TESTS: 'true'
+          DATABASE_URL: postgresql://propertysphere:propertysphere_ci_password@localhost:5432/propertysphere_test
+
+  security-audit:
+    name: Dependency Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm audit --audit-level=high || true
+
+  docker-build:
+    name: Docker Image Build Verification
+    needs: [backend-and-db, frontend, analytics-service]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build

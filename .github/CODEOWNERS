@@ -1,0 +1,6 @@
+# PropertySphere Code Owners
+* @propertysphere-engineering
+/apps/backend/prisma/ @propertysphere-db-architects
+/database/ @propertysphere-db-architects
+/infrastructure/ @propertysphere-devops
+/.github/ @propertysphere-devops

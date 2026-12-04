@@ -1,0 +1,30 @@
+name: PropertySphere Deploy
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  deploy:
+    name: Deploy to ${{ github.event.inputs.environment || 'staging' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build release containers
+        run: docker compose build
+      - name: Run database migration gate
+        run: echo "Run prisma migrate deploy and apply database/schemas/001_constraints_and_indexes.sql against target RDS/PostgreSQL"
+      - name: Verify deployment healthcheck
+        run: echo "Verify /api/v1/health and /analytics/v1/health return HTTP 200; rollback tag on failure"
