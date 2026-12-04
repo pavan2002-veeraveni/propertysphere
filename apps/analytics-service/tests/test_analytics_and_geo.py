@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import time
 from fastapi.testclient import TestClient
 
 from app.analytics.formulas import (
@@ -148,3 +149,35 @@ def test_portfolio_summary_endpoint_with_mocked_repo(monkeypatch):
     assert body["annual_rental_income"] == 108000.0
     assert body["arrears_total"] == 1450.0
     app.dependency_overrides.clear()
+
+
+def test_geospatial_and_analytics_performance_benchmark():
+    # Benchmark 2,000 synthetic properties for Haversine + radius filter + area analytics
+    props = [
+        {
+            "property_id": f"p-{i}",
+            "property_name": f"Property {i}",
+            "property_type": "APARTMENT",
+            "city": "Austin" if i % 2 == 0 else "Round Rock",
+            "state": "TX",
+            "latitude": 30.20 + (i % 100) * 0.002,
+            "longitude": -97.80 + (i % 100) * 0.002,
+            "min_listed_rent": 1800 + (i % 10) * 150,
+            "max_bedrooms": 2,
+            "total_units": 10,
+            "occupied_units": 8,
+            "avg_rent": 2200,
+            "estimated_value": 1500000,
+        }
+        for i in range(2000)
+    ]
+
+    t0 = time.perf_counter()
+    nearby = filter_and_rank_properties(props, center_lat=30.2672, center_lng=-97.7431, radius_km=15.0)
+    areas = compute_area_analytics(props)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+    assert len(nearby) > 0
+    assert len(areas) == 2
+    assert elapsed_ms < 500.0, f"Benchmark took too long: {elapsed_ms:.2f} ms"
+
