@@ -72,3 +72,16 @@ docker compose up -d --build --force-recreate
 - **TLS / HTTPS:** Mount Let's Encrypt or enterprise certificates (`fullchain.pem`, `privkey.pem`) under `infrastructure/nginx/certs/` and enable the HTTPS `443` server block in `infrastructure/nginx/nginx.conf`.
 - **Backups:** Schedule `infrastructure/scripts/backup-db.sh` via cron/GitHub Runner and verify restoration periodically using `infrastructure/scripts/restore-db.sh`.
 - **Environment Separation:** GitHub Actions `deploy.yml` separates `staging` and `production` environments, runs migration checks before traffic cutover, and tags releases (`v*`) for rapid rollback.
+
+---
+
+## 5. Vercel Services Deployment (Live Cloud Hosting)
+
+PropertySphere is configured in [vercel.json](../vercel.json) using **Vercel Services (Beta)** so all three services deploy together behind one origin:
+
+- `frontend`: Next.js App Router (`apps/frontend`), handling `/(.*)`
+- `backend`: Express + Prisma API (`apps/backend`), handling `/api/v1` and `/api/v1/(.*)` with a private Vercel service binding (`ANALYTICS_SERVICE_URL`) to `analytics`
+- `analytics`: Python 3.12 FastAPI service (`apps/analytics-service`), handling `/analytics/v1` and `/analytics/v1/(.*)`
+- **Database:** Managed Neon Postgres (`propertysphere-db`, `free_v3`) provisioned via Vercel Marketplace (`DATABASE_URL` / `DATABASE_URL_UNPOOLED`), migrated with `prisma migrate deploy` and seeded via `prisma/seed.ts`.
+- **Serverless Runtime Notes:** Local file storage falls back to `/tmp/propertysphere-storage` when `VERCEL=1`, and Redis/BullMQ gracefully degrades (`"redis": "degraded"`) unless a managed `REDIS_URL` is provided.
+- **Live Production URL:** `https://propertysphere-nine.vercel.app`

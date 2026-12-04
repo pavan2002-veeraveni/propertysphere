@@ -1,0 +1,58 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "apps/frontend",
+      "buildCommand": "npm run build"
+    },
+    "backend": {
+      "root": "apps/backend",
+      "entrypoint": "src/server.ts",
+      "buildCommand": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && npx prisma generate",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "analytics",
+          "format": "url",
+          "env": "ANALYTICS_SERVICE_URL"
+        }
+      ]
+    },
+    "analytics": {
+      "root": "apps/analytics-service",
+      "entrypoint": "app/main.py"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/v1",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/api/v1/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/analytics/v1",
+      "destination": {
+        "service": "analytics"
+      }
+    },
+    {
+      "source": "/analytics/v1/(.*)",
+      "destination": {
+        "service": "analytics"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}

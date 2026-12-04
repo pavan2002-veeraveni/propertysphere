@@ -23,18 +23,34 @@ export function createApp() {
   );
 
   const allowedOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim());
-  app.use(
-    cors({
+  const vercelHosts = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ].filter((value): value is string => Boolean(value));
+
+  app.use((req, res, next) => {
+    const requestHost = req.header('x-forwarded-host') || req.header('host');
+    return cors({
       origin: (origin, cb) => {
         if (!origin || allowedOrigins.includes(origin)) {
           cb(null, true);
-        } else {
-          cb(new Error('Origin not allowed by CORS'));
+          return;
         }
+        try {
+          const originHost = new URL(origin).host;
+          if ((requestHost && originHost === requestHost) || vercelHosts.includes(originHost)) {
+            cb(null, true);
+            return;
+          }
+        } catch {
+          // Ignore malformed Origin header and reject below
+        }
+        cb(new Error('Origin not allowed by CORS'));
       },
       credentials: true,
-    }),
-  );
+    })(req, res, next);
+  });
 
   app.use(compression());
   app.use(cookieParser());
@@ -91,3 +107,6 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+const app = createApp();
+export default app;

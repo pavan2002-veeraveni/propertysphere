@@ -5,7 +5,10 @@ import { logger } from '../utils/logger';
 let redisClient: Redis | null = null;
 
 export function getRedisClient(): Redis | null {
-  if (env.NODE_ENV === 'test') {
+  const isLocalRedisOnVercel =
+    process.env.VERCEL === '1' &&
+    (env.REDIS_URL.includes('localhost') || env.REDIS_URL.includes('127.0.0.1'));
+  if (env.NODE_ENV === 'test' || isLocalRedisOnVercel) {
     return null;
   }
   if (!redisClient) {

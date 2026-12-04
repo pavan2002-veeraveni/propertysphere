@@ -22,6 +22,8 @@ playwright-report/
 .env
 .env.local
 .env.*.local
+.env.vercel
+.vercel
 *.pem
 *.key
 !infrastructure/nginx/certs/.gitkeep
@@ -39,3 +41,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/settings.json
+
+.vercel
+.env*

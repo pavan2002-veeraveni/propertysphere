@@ -39,12 +39,19 @@ export interface StoredFile {
   provider: string;
 }
 
+function resolveStorageBaseDir(): string {
+  if (process.env.VERCEL === '1' && env.STORAGE_LOCAL_DIR === './storage') {
+    return '/tmp/propertysphere-storage';
+  }
+  return env.STORAGE_LOCAL_DIR;
+}
+
 export const StorageAdapter = {
   async putObject(key: string, content: Buffer): Promise<StoredFile> {
     const checksumSha256 = crypto.createHash('sha256').update(content).digest('hex');
     if (env.STORAGE_PROVIDER === 'local') {
       const safeKey = key.replace(/\.\./g, '').replace(/^\/+/, '');
-      const targetPath = path.resolve(env.STORAGE_LOCAL_DIR, safeKey);
+      const targetPath = path.resolve(resolveStorageBaseDir(), safeKey);
       await fs.mkdir(path.dirname(targetPath), { recursive: true });
       await fs.writeFile(targetPath, content);
       return {
@@ -60,7 +67,7 @@ export const StorageAdapter = {
   async getObject(storageKey: string): Promise<Buffer> {
     if (env.STORAGE_PROVIDER === 'local') {
       const safeKey = storageKey.replace(/\.\./g, '').replace(/^\/+/, '');
-      const targetPath = path.resolve(env.STORAGE_LOCAL_DIR, safeKey);
+      const targetPath = path.resolve(resolveStorageBaseDir(), safeKey);
       return fs.readFile(targetPath);
     }
     throw new BadGatewayError(`Object storage provider ${env.STORAGE_PROVIDER} not configured`);
@@ -69,7 +76,7 @@ export const StorageAdapter = {
   async deleteObject(storageKey: string): Promise<void> {
     if (env.STORAGE_PROVIDER === 'local') {
       const safeKey = storageKey.replace(/\.\./g, '').replace(/^\/+/, '');
-      const targetPath = path.resolve(env.STORAGE_LOCAL_DIR, safeKey);
+      const targetPath = path.resolve(resolveStorageBaseDir(), safeKey);
       await fs.rm(targetPath, { force: true });
       return;
     }
