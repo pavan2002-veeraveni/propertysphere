@@ -2,12 +2,11 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json ./apps/backend/package.json
+COPY apps/backend/prisma ./apps/backend/prisma
 COPY apps/frontend/package.json ./apps/frontend/package.json
 RUN npm ci --workspace=apps/backend --include-workspace-root
 COPY apps/backend/tsconfig.json ./apps/backend/tsconfig.json
-COPY apps/backend/prisma ./apps/backend/prisma
 COPY apps/backend/src ./apps/backend/src
-RUN npx --workspace=apps/backend prisma generate
 RUN npm --workspace=apps/backend run build
 
 FROM node:22-alpine AS runner

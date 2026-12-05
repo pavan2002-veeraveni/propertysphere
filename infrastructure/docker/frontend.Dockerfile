@@ -6,6 +6,7 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_ANALYTICS_URL=$NEXT_PUBLIC_ANALYTICS_URL
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json ./apps/backend/package.json
+COPY apps/backend/prisma ./apps/backend/prisma
 COPY apps/frontend/package.json ./apps/frontend/package.json
 RUN npm ci --workspace=apps/frontend --include-workspace-root
 COPY apps/frontend ./apps/frontend
